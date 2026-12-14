@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Workout Builder</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --panel: #161a22;
+    --panel-2: #1d2230;
+    --border: #272e3d;
+    --text: #e6e9ef;
+    --muted: #8b93a7;
+    --accent: #ff5c38;
+    --accent-2: #26d07c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  header {
+    padding: 18px 16px 12px;
+    position: sticky;
+    top: 0;
+    background: linear-gradient(180deg, var(--bg) 70%, transparent);
+    z-index: 20;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: .5px;
+  }
+  header h1 span { color: var(--accent); }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 0 16px;
+    display: grid;
+    gap: 18px;
+  }
+  @media (min-width: 760px) {
+    .wrap { grid-template-columns: 300px 1fr; align-items: start; }
+    header .wrap { display: block; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .section-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 0 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Library */
+  .lib-list { display: grid; gap: 8px; }
+  .lib-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: grab;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+  }
+  .lib-item:active { cursor: grabbing; }
+  .lib-item .name { font-size: 14px; font-weight: 600; }
+  .lib-item .tag {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 2px 7px;
+    border-radius: 20px;
+  }
+  .lib-item .add {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+
+  /* Routine */
+  .routine-head { display:flex; justify-content: space-between; align-items:center; gap:8px; }
+  .routine-head input {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 15px;
+    font-weight: 600;
+    width: 100%;
+  }
+  .rest-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+  }
+  .rest-row label { font-size: 13px; color: var(--muted); }
+  .rest-input { display: flex; align-items: center; gap: 6px; }
+  .rest-input input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 14px;
+    width: 64px;
+    text-align: center;
+  }
+  .rest-input span { font-size: 12px; color: var(--muted); }
+
+  .drop-zone {
+    margin-top: 12px;
+    min-height: 90px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: grid;
+    gap: 10px;
+    transition: border-color .15s, background .15s;
+  }
+  .drop-zone.drag-over { border-color: var(--accent); background: rgba(255,92,56,.07); }
+  .empty-hint {
+    color: var(--muted);
+    text-align: center;
+    padding: 26px 10px;
+    font-size: 14px;
+  }
+
+  .ex {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .ex.dragging { opacity: .4; }
+  .ex-top { display: flex; align-items: center; gap: 10px; }
+  .grip { color: var(--muted); cursor: grab; font-size: 18px; flex:0 0 auto; }
+  .ex-name { font-weight: 700; font-size: 15px; flex: 1; }
+  .reorder { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+  .reorder button {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 26px; height: 18px;
+    border-radius: 6px;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .reorder button:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+  .reorder button:disabled { opacity: .35; cursor: default; }
+  .ex-del {
+    background: none; border: none; color: var(--muted);
+    font-size: 20px; cursor: pointer; line-height: 1;
+  }
+  .ex-del:hover { color: var(--accent); }
+
+  .ex-fields { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .field input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: 14px;
+    width: 72px;
+  }
+  .field.url { flex: 1 1 100%; }
+  .field.url input { width: 100%; }
+
+  .ex-video { margin-top: 10px; display: none; }
+  .ex-video.show { display: block; }
+  .video-frame {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+  }
+  .video-frame iframe {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; border: 0;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 16px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+  }
+  .btn.primary { background: var(--accent-2); border-color: var(--accent-2); color:#06281a; }
+  .btn.accent { background: var(--accent); border-color: var(--accent); }
+  .btn.block { width: 100%; }
+  .btn.small { padding: 7px 12px; font-size: 13px; }
+  .toolbar { display: flex; gap: 10px; margin-top: 14px; }
+
+  /* Player overlay */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(5,7,11,.96);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .ov-head { display:flex; justify-content: space-between; align-items:center; }
+  .ov-head h2 { margin:0; font-size: 18px; }
+  .ov-close { background:none; border:none; color: var(--muted); font-size: 30px; cursor:pointer; line-height:1; }
+  .ov-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .timer {
+    font-size: 64px;
+    font-weight: 800;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+  }
+  .step-meta { text-align:center; color: var(--muted); font-size: 14px; }
+  .step-meta b { color: var(--text); }
+  .ov-controls { display:flex; gap:10px; justify-content:center; flex-wrap: wrap; }
+  .progress {
+    height: 6px; background: var(--panel-2); border-radius: 20px; overflow:hidden;
+  }
+  .progress > div { height:100%; background: var(--accent); width:0; transition: width .3s; }
+
+  .rest-screen {
+    display: none;
+    text-align: center;
+    padding: 30px 10px;
+  }
+  .rest-screen.show { display: block; }
+  .rest-screen .label {
+    font-size: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin-bottom: 8px;
+  }
+  .rest-screen .next-up { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .rest-screen .next-up b { color: var(--text); }
+  .video-frame.hidden { display: none; }
+  .timer.resting { color: var(--accent-2); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap" style="display:block">
+    <h1>Workout<span>Builder</span></h1>
+    <p>Drag or tap exercises into your routine. Add a video, hit start.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- LIBRARY -->
+  <aside class="card">
+    <div class="section-title">Exercise Library</div>
+    <div id="library" class="lib-list"></div>
+  </aside>
+
+  <!-- ROUTINE -->
+  <main class="card">
+    <div class="routine-head">
+      <input id="routineName" type="text" placeholder="My Routine" />
+    </div>
+    <div class="rest-row">
+      <label for="restInput">Rest between exercises</label>
+      <div class="rest-input">
+        <input id="restInput" type="number" min="0" step="5" value="15" />
+        <span>sec</span>
+      </div>
+    </div>
+    <div id="dropZone" class="drop-zone">
+      <div class="empty-hint" id="emptyHint">Drop exercises here, or tap <b>+</b> in the library.</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary block" id="startBtn">▶ Start Workout</button>
+      <button class="btn small" id="clearBtn">Clear</button>
+    </div>
+  </main>
+</div>
+
+<!-- PLAYER OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="ov-head">
+    <h2 id="ovTitle">Workout</h2>
+    <button class="ov-close" id="ovClose">&times;</button>
+  </div>
+  <div class="ov-body">
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="step-meta" id="stepMeta"></div>
+    <div class="rest-screen" id="restScreen">
+      <div class="label">Rest</div>
+      <div class="next-up" id="restNextUp"></div>
+    </div>
+    <div class="video-frame" id="videoFrame"><div id="playerMount"></div></div>
+    <div class="timer" id="timerDisplay">00:00</div>
+    <div class="ov-controls">
+      <button class="btn small" id="prevBtn">⟲ Prev</button>
+      <button class="btn accent" id="pauseBtn">Pause</button>
+      <button class="btn small" id="nextBtn">Next ⟳</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "workoutBuilder.v1";
+  var SAMPLE_VIDEO = "aqz-KE-bpKQ";
+
+  // --- Built-in exercise library ---
+  var LIBRARY = [
+    { name: "Jumping Jacks",   tag: "Cardio",    duration: 45 },
+    { name: "Push-ups",        tag: "Upper",     duration: 40 },
+    { name: "Bodyweight Squats", tag: "Legs",    duration: 45 },
+    { name: "Plank",           tag: "Core",      duration: 30 },
+    { name: "Lunges",          tag: "Legs",      duration: 45 },
+    { name: "Mountain Climbers", tag: "Cardio",  duration: 40 },
+    { name: "Burpees",         tag: "Full Body", duration: 30 },
+    { name: "Sit-ups",         tag: "Core",      duration: 40 },
+    { name: "High Knees",      tag: "Cardio",    duration: 30 },
+    { name: "Glute Bridge",    tag: "Legs",      duration: 40 },
+    { name: "Tricep Dips",     tag: "Upper",     duration: 35 },
+    { name: "Rest",            tag: "Recovery",  duration: 20 }
+  ];
+
+  // --- State ---
+  var routine = { name: "", items: [], rest: 15 };
+  var uid = 0;
+  function nextId() { return "ex" + (++uid) + "_" + Date.now(); }
+
+  // --- Persistence ---
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(routine));
+    } catch (e) { /* storage may be unavailable */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (data && Array.isArray(data.items)) {
+        routine = data;
+        if (typeof routine.name !== "string") routine.name = "";
+        if (typeof routine.rest !== "number" || isNaN(routine.rest)) routine.rest = 15;
+        routine.items.forEach(function (it) { if (!it.id) it.id = nextId(); });
+      }
+    } catch (e) { /* ignore corrupt data */ }
+  }
+
+  // --- Helpers ---
+  function parseVideoId(url) {
+    if (!url) return "";
+    url = url.trim();
+    if (!url) return "";
+    // Already looks like a bare ID
+    if (/^[\w-]{11}$/.test(url)) return url;
+    var m;
+    m = url.match(/[?&]v=([\w-]{11})/);          if (m) return m[1];
+    m = url.match(/youtu\.be\/([\w-]{11})/);      if (m) return m[1];
+    m = url.match(/embed\/([\w-]{11})/);          if (m) return m[1];
+    m = url.match(/shorts\/([\w-]{11})/);         if (m) return m[1];
+    m = url.match(/([\w-]{11})/);                 if (m) return m[1];
+    return "";
+  }
+  function fmtTime(s) {
+    s = Math.max(0, Math.round(s));
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // --- Render library ---
+  var libEl = document.getElementById("library");
+  function renderLibrary() {
+    libEl.innerHTML = "";
+    LIBRARY.forEach(function (def, i) {
+      var item = el("div", "lib-item");
+      item.setAttribute("draggable", "true");
+      item.dataset.libIndex = i;
+
+      var left = el("div");
+      left.appendChild(el("div", "name", def.name));
+      item.appendChild(left);
+
+      var right = el("div");
+      right.style.display = "flex";
+      right.style.alignItems = "center";
+      right.style.gap = "8px";
+      right.appendChild(el("span", "tag", def.tag));
+      var add = el("button", "add", "+");
+      add.title = "Add to routine";
+      add.addEventListener("click", function (e) {
+        e.stopPropagation();
+        addExercise(def);
+      });
+      right.appendChild(add);
+      item.appendChild(right);
+
+      item.addEventListener("dragstart", function (e) {
+        e.dataTransfer.effectAllowed = "copy";
+        e.dataTransfer.setData("text/lib-index", String(i));
+        e.dataTransfer.setData("text/plain", def.name);
+      });
+
+      libEl.appendChild(item);
+    });
+  }
+
+  // --- Routine model ops ---
+  function addExercise(def) {
+    routine.items.push({
+      id: nextId(),
+      name: def.name,
+      tag: def.tag,
+      duration: def.duration || 30,
+      sets: 1,
+      reps: "",
+      video: ""
+    });
+    save();
+    renderRoutine();
+  }
+  function removeExercise(id) {
+    routine.items = routine.items.filter(function (it) { return it.id !== id; });
+    save();
+    renderRoutine();
+  }
+  function moveExercise(id, dir) {
+    var i = routine.items.findIndex(function (it) { return it.id === id; });
+    if (i === -1) return;
+    var j = i + dir;
+    if (j < 0 || j >= routine.items.length) return;
+    var tmp = routine.items[i];
+    routine.items[i] = routine.items[j];
+    routine.items[j] = tmp;
+    save();
+    renderRoutine();
+  }
+
+  // --- Render routine ---
+  var dropZone = document.getElementById("dropZone");
+  var emptyHint = document.getElementById("emptyHint");
+
+  function renderRoutine() {
+    // remove existing exercise nodes (keep hint)
+    Array.prototype.slice.call(dropZone.querySelectorAll(".ex")).forEach(function (n) { n.remove(); });
+    emptyHint.style.display = routine.items.length ? "none" : "block";
+
+    routine.items.forEach(function (it) {
+      dropZone.appendChild(buildExerciseNode(it));
+    });
+  }
+
+  function buildExerciseNode(it) {
+    var node = el("div", "ex");
+    node.dataset.id = it.id;
+    node.setAttribute("draggable", "true");
+
+    var top = el("div", "ex-top");
+    top.appendChild(el("span", "grip", "⠿"));
+
+    var reorder = el("div", "reorder");
+    var upBtn = el("button", null, "▲");
+    upBtn.title = "Move up";
+    var downBtn = el("button", null, "▼");
+    downBtn.title = "Move down";
+    var pos = routine.items.indexOf(it);
+    upBtn.disabled = pos <= 0;
+    downBtn.disabled = pos >= routine.items.length - 1;
+    upBtn.addEventListener("click", function () { moveExercise(it.id, -1); });
+    downBtn.addEventListener("click", function () { moveExercise(it.id, 1); });
+    reorder.appendChild(upBtn);
+    reorder.appendChild(downBtn);
+    top.appendChild(reorder);
+
+    top.appendChild(el("span", "ex-name", it.name));
+    var del = el("button", "ex-del", "×");
+    del.title = "Remove";
+    del.addEventListener("click", function () { removeExercise(it.id); });
+    top.appendChild(del);
+    node.appendChild(top);
+
+    var fields = el("div", "ex-fields");
+
+    fields.appendChild(makeField("Sets", "number", it.sets, function (v) {
+      it.sets = v; save();
+    }));
+    fields.appendChild(makeField("Secs", "number", it.duration, function (v) {
+      it.duration = v; save();
+    }));
+    fields.appendChild(makeField("Reps", "text", it.reps, function (v) {
+      it.reps = v; save();
+    }, "e.g. 12"));
+
+    // URL field
+    var urlWrap = el("div", "field url");
+    urlWrap.appendChild(el("label", null, "YouTube Link"));
+    var urlInput = el("input");
+    urlInput.type = "text";
+    urlInput.placeholder = "Paste YouTube URL or ID";
+    urlInput.value = it.video || "";
+    fields.appendChild(urlWrap);
+    urlWrap.appendChild(urlInput);
+
+    node.appendChild(fields);
+
+    // Video preview
+    var videoWrap = el("div", "ex-video");
+    var frame = el("div", "video-frame");
+    videoWrap.appendChild(frame);
+    node.appendChild(videoWrap);
+
+    function updateVideo() {
+      var id = parseVideoId(it.video);
+      if (id) {
+        videoWrap.classList.add("show");
+        frame.innerHTML = '<iframe src="https://www.youtube.com/embed/' + id +
+          '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+      } else {
+        videoWrap.classList.remove("show");
+        frame.innerHTML = "";
+      }
+    }
+
+    urlInput.addEventListener("change", function () {
+      it.video = urlInput.value;
+      save();
+      updateVideo();
+    });
+    urlInput.addEventListener("blur", function () {
+      it.video = urlInput.value;
+      save();
+      updateVideo();
+    });
+
+    updateVideo();
+
+    // drag reorder
+    node.addEventListener("dragstart", function (e) {
+      // Don't let library handler interfere; mark reorder
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/reorder-id", it.id);
+      node.classList.add("dragging");
+    });
+    node.addEventListener("dragend", function () {
+      node.classList.remove("dragging");
+    });
+
+    return node;
+  }
+
+  function makeField(label, type, value, onChange, placeholder) {
+    var wrap = el("div", "field");
+    wrap.appendChild(el("label", null, label));
+    var input = el("input");
+    input.type = type;
+    if (type === "number") { input.min = "0"; }
+    if (placeholder) input.placeholder = placeholder;
+    input.value = value != null ? value : "";
+    input.addEventListener("change", function () {
+      var v = type === "number" ? parseInt(input.value, 10) || 0 : input.value;
+      onChange(v);
+    });
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  // --- Drag & drop onto zone (add + reorder) ---
+  dropZone.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = e.dataTransfer.types.indexOf("text/reorder-id") !== -1 ? "move" : "copy";
+    dropZone.classList.add("drag-over");
+  });
+  dropZone.addEventListener("dragleave", function (e) {
+    if (e.target === dropZone) dropZone.classList.remove("drag-over");
+  });
+  dropZone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    dropZone.classList.remove("drag-over");
+
+    var libIndex = e.dataTransfer.getData("text/lib-index");
+    var reorderId = e.dataTransfer.getData("text/reorder-id");
+
+    if (reorderId) {
+      reorderTo(reorderId, e.clientY);
+    } else if (libIndex !== "") {
+      var def = LIBRARY[parseInt(libIndex, 10)];
+      if (def) addExercise(def);
+    }
+  });
+
+  function getAfterElement(y) {
+    var nodes = Array.prototype.slice.call(dropZone.querySelectorAll(".ex:not(.dragging)"));
+    var closest = { offset: -Infinity, node: null };
+    nodes.forEach(function (child) {
+      var box = child.getBoundingClientRect();
+      var offset = y - box.top - box.height / 2;
+      if (offset < 0 && offset > closest.offset) {
+        closest = { offset: offset, node: child };
+      }
+    });
+    return closest.node;
+  }
+
+  function reorderTo(id, y) {
+    var idx = routine.items.findIndex(function (it) { return it.id === id; });
+    if (idx === -1) return;
+    var moved = routine.items.splice(idx, 1)[0];
+    var after = getAfterElement(y);
+    if (!after) {
+      routine.items.push(moved);
+    } else {
+      var afterIdx = routine.items.findIndex(function (it) { return it.id === after.dataset.id; });
+      routine.items.splice(afterIdx, 0, moved);
+    }
+    save();
+    renderRoutine();
+  }
+
+  // --- Routine name ---
+  var nameInput = document.getElementById("routineName");
+  nameInput.addEventListener("input", function () {
+    routine.name = nameInput.value;
+    save();
+  });
+
+  // --- Clear ---
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    if (!routine.items.length) return;
+    if (confirm("Clear all exercises from this routine?")) {
+      routine.items = [];
+      save();
+      renderRoutine();
+    }
+  });
+
+  // ======================================================
+  //  WORKOUT PLAYER
+  // ======================================================
+  var overlay = document.getElementById("overlay");
+  var ovTitle = document.getElementById("ovTitle");
+  var stepMeta = document.getElementById("stepMeta");
+  var timerDisplay = document.getElementById("timerDisplay");
+  var progressBar = document.getElementById("progressBar");
+  var playerMount = document.getElementById("playerMount");
+  var pauseBtn = document.getElementById("pauseBtn");
+  var videoFrame = document.getElementById("videoFrame");
+  var restScreen = document.getElementById("restScreen");
+  var restNextUp = document.getElementById("restNextUp");
+
+  var sequence = [];     // flattened steps (work + rest)
+  var stepIndex = 0;
+  var remaining = 0;
+  var tickHandle = null;
+  var paused = false;
+
+  function buildSequence() {
+    sequence = [];
+    var rest = Math.max(0, parseInt(routine.rest, 10) || 0);
+
+    // Flatten exercises into work steps (one per set)
+    var work = [];
+    routine.items.forEach(function (it) {
+      var sets = Math.max(1, parseInt(it.sets, 10) || 1);
+      for (var s = 0; s < sets; s++) {
+        work.push({
+          type: "work",
+          name: it.name,
+          setNo: s + 1,
+          setTotal: sets,
+          duration: Math.max(1, parseInt(it.duration, 10) || 30),
+          reps: it.reps,
+          video: parseVideoId(it.video) || SAMPLE_VIDEO
+        });
+      }
+    });
+
+    // Interleave rest periods between consecutive work steps
+    work.forEach(function (w, idx) {
+      w.workNo = idx + 1;
+      w.workTotal = work.length;
+      sequence.push(w);
+      if (rest > 0 && idx < work.length - 1) {
+        sequence.push({
+          type: "rest",
+          duration: rest,
+          nextName: work[idx + 1].name
+        });
+      }
+    });
+  }
+
+  function startWorkout() {
+    if (!routine.items.length) {
+      alert("Add some exercises first!");
+      return;
+    }
+    buildSequence();
+    stepIndex = 0;
+    paused = false;
+    ovTitle.textContent = routine.name || "Workout";
+    overlay.classList.add("show");
+    loadStep(0);
+  }
+
+  function loadStep(i) {
+    if (i < 0) i = 0;
+    if (i >= sequence.length) { finishWorkout(); return; }
+    stepIndex = i;
+    var step = sequence[i];
+    remaining = step.duration;
+    paused = false;
+    pauseBtn.textContent = "Pause";
+
+    if (step.type === "rest") {
+      // Rest countdown screen — no video
+      playerMount.innerHTML = "";
+      videoFrame.classList.add("hidden");
+      restScreen.classList.add("show");
+      timerDisplay.classList.add("resting");
+      stepMeta.innerHTML = "Take a breather";
+      restNextUp.innerHTML = "Next up: <b>" + step.nextName + "</b>";
+    } else {
+      videoFrame.classList.remove("hidden");
+      restScreen.classList.remove("show");
+      timerDisplay.classList.remove("resting");
+
+      var repTxt = step.reps ? " · " + step.reps + " reps" : "";
+      stepMeta.innerHTML = "Exercise <b>" + step.workNo + "</b> of <b>" + step.workTotal +
+        "</b> &nbsp;—&nbsp; <b>" + step.name + "</b> &nbsp;(set " + step.setNo + "/" + step.setTotal + repTxt + ")";
+
+      // autoplay video for this step
+      playerMount.innerHTML = '<iframe src="https://www.youtube.com/embed/' + step.video +
+        '?autoplay=1&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+    }
+
+    updateTimerUI();
+    startTick();
+  }
+
+  function startTick() {
+    stopTick();
+    tickHandle = setInterval(function () {
+      if (paused) return;
+      remaining -= 1;
+      if (remaining <= 0) {
+        remaining = 0;
+        updateTimerUI();
+        stopTick();
+        // brief pause then advance
+        setTimeout(function () {
+          loadStep(stepIndex + 1);
+        }, 400);
+        return;
+      }
+      updateTimerUI();
+    }, 1000);
+  }
+  function stopTick() {
+    if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+  }
+
+  function updateTimerUI() {
+    timerDisplay.textContent = fmtTime(remaining);
+    var step = sequence[stepIndex];
+    var pct = step ? (1 - remaining / step.duration) * 100 : 0;
+    progressBar.style.width = pct + "%";
+  }
+
+  function finishWorkout() {
+    stopTick();
+    playerMount.innerHTML = "";
+    videoFrame.classList.add("hidden");
+    restScreen.classList.remove("show");
+    timerDisplay.classList.remove("resting");
+    stepMeta.innerHTML = "<b>Workout complete! 🎉</b>";
+    timerDisplay.textContent = "Done";
+    progressBar.style.width = "100%";
+  }
+
+  function closeOverlay() {
+    stopTick();
+    playerMount.innerHTML = "";
+    overlay.classList.remove("show");
+  }
+
+  document.getElementById("startBtn").addEventListener("click", startWorkout);
+  document.getElementById("ovClose").addEventListener("click", closeOverlay);
+  document.getElementById("nextBtn").addEventListener("click", function () {
+    loadStep(stepIndex + 1);
+  });
+  document.getElementById("prevBtn").addEventListener("click", function () {
+    loadStep(stepIndex - 1);
+  });
+  pauseBtn.addEventListener("click", function () {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "Resume" : "Pause";
+  });
+
+  // --- Rest period setting ---
+  var restInput = document.getElementById("restInput");
+  restInput.addEventListener("change", function () {
+    var v = parseInt(restInput.value, 10);
+    routine.rest = isNaN(v) || v < 0 ? 0 : v;
+    restInput.value = routine.rest;
+    save();
+  });
+
+  // --- Init (restore saved routine) ---
+  load();
+  nameInput.value = routine.name || "";
+  restInput.value = routine.rest;
+  renderLibrary();
+  renderRoutine();
+})();
+</script>
+</body>
+</html>
